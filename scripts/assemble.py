@@ -345,6 +345,7 @@ def render_char_tables_lua(
     private_wubi: dict[str, str],
     pinyin_syllables: set[str],
     shortcut_codes: set[str],
+    drop_rules: dict[str, set[str]],
 ) -> bytes:
     prefixes: set[str] = set()
     for s in pinyin_syllables:
@@ -385,8 +386,45 @@ def render_char_tables_lua(
     for p in sorted(shortcut_prefixes):
         lines.append(f'    ["{p}"] = true,')
     lines.append("  },")
+    for key in ("drop_global", "drop_code", "demote_global", "demote_code"):
+        lines.append(f"  {key} = {{")
+        for item in sorted(drop_rules.get(key, set())):
+            lines.append(f'    ["{lua_escape(item)}"] = true,')
+        lines.append("  },")
     lines.append("}")
     return ("\n".join(lines) + "\n").encode("utf-8")
+
+
+def parse_drop_rules(private_repo: Path) -> dict[str, set[str]]:
+    rules: dict[str, set[str]] = {
+        "drop_global": set(),
+        "drop_code": set(),
+        "demote_global": set(),
+        "demote_code": set(),
+    }
+    drop_file = private_repo / "dicts" / "drop.txt"
+    if not drop_file.is_file():
+        return rules
+    for raw in drop_file.read_text(encoding="utf-8-sig").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = [p.strip() for p in raw.split("\t") if p.strip() != ""]
+        word = parts[0]
+        if len(parts) == 1:
+            rules["drop_global"].add(word)
+        elif len(parts) == 2:
+            if parts[1].lower() == "demote":
+                rules["demote_global"].add(word)
+            else:
+                rules["drop_code"].add(f"{parts[1]}\t{word}")
+        else:
+            mode = parts[2].lower()
+            if mode == "demote":
+                rules["demote_code"].add(f"{parts[1]}\t{word}")
+            else:
+                rules["drop_code"].add(f"{parts[1]}\t{word}")
+    return rules
 
 
 def generate_backtick_symbols_yaml(wanxiang_symbols_bytes: bytes) -> bytes:
@@ -716,23 +754,29 @@ def main() -> None:
 
     assembled.update(overlay_files)
 
-    # 5. Merge private repo unified wordlist & shortcuts if provided
+    # 5. Merge private repo unified wordlist, shortcuts & drop/demote rules if provided
     private_wubi_map: dict[str, str] = {}
     cyime_private_rows: list[str] = []
     shortcut_codes: set[str] = set()
+    drop_rules: dict[str, set[str]] = {}
     if args.private_repo:
         priv = args.private_repo.expanduser().resolve()
         wb_txt, py_txt, sc_txt, private_wubi_map, cyime_private_rows, shortcut_codes = build_private_tables(
             priv, wubi_full, pinyin_top
         )
+        drop_rules = parse_drop_rules(priv)
         assembled["wtiger_private_wubi.txt"] = wb_txt
         assembled["wtiger_private_pinyin.txt"] = py_txt
         assembled["wtiger_private_shortcuts.txt"] = sc_txt
-        print(f"[private] Encoded {len(private_wubi_map)} unified private words, {len(shortcut_codes)} shortcut codes from {priv}")
+        drop_cnt = sum(len(v) for v in drop_rules.values())
+        print(
+            f"[private] Encoded {len(private_wubi_map)} words, {len(shortcut_codes)} shortcut codes, "
+            f"{drop_cnt} drop/demote rules from {priv}"
+        )
 
     # 6. Generate lua/wtiger/char_tables.lua & wtiger_symbols.yaml (`-prefixed symbols)
     assembled["lua/wtiger/char_tables.lua"] = render_char_tables_lua(
-        wubi_full, pinyin_top, private_wubi_map, pinyin_syllables, shortcut_codes
+        wubi_full, pinyin_top, private_wubi_map, pinyin_syllables, shortcut_codes, drop_rules
     )
     if "wanxiang_symbols.yaml" in assembled:
         assembled["wtiger_symbols.yaml"] = generate_backtick_symbols_yaml(assembled["wanxiang_symbols.yaml"])

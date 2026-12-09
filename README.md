@@ -52,7 +52,9 @@ python3 scripts/assemble.py --update-lock all
 
 - `~/MyDicts/dicts/words.txt`：统一手工词表，只需写中文词，部署时自动生成五笔四码与拼音编码。
 - `~/MyDicts/dicts/shortcuts.txt`：自定义非标准简码短语。
+- `~/MyDicts/dicts/drop.txt`：基础静态词库的顽固重码词屏蔽/降权表（支持按编码隐藏或沉底）。
 - `~/MyDicts/sync/<设备名>/`：通过 Rime「同步用户资料」在 Mac/Windows 之间以纯文本快照无损合并自动造词与词频。
+- 一键同步脚本：`./scripts/sync_mac.sh [--push]`（macOS）与 `.\scripts\sync_win.ps1 [-Push]`（Windows）。
 
 ## 致谢上游
 

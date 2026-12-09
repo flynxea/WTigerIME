@@ -89,6 +89,26 @@ function M.init(env)
     env.wubi_rev = ReverseLookup(dict)
 end
 
+local function should_drop(raw_input, text)
+    if char_tables.drop_global and char_tables.drop_global[text] then
+        return true
+    end
+    if char_tables.drop_code and char_tables.drop_code[raw_input .. "\t" .. text] then
+        return true
+    end
+    return false
+end
+
+local function should_demote(raw_input, text)
+    if char_tables.demote_global and char_tables.demote_global[text] then
+        return true
+    end
+    if char_tables.demote_code and char_tables.demote_code[raw_input .. "\t" .. text] then
+        return true
+    end
+    return false
+end
+
 function M.func(input, env)
     local raw_input = env.engine.context.input or ""
     local is_en_plus = raw_input:sub(1, 1) == "+"
@@ -98,12 +118,27 @@ function M.func(input, env)
     local input_len = is_alpha and #raw_input or 0
 
     local yielded_real = false
+    local deferred_demote = {}
     local deferred_raw = {}
+
+    local function emit(c)
+        yielded_real = true
+        if should_demote(raw_input, c.text) then
+            deferred_demote[#deferred_demote + 1] = c
+        else
+            yield(c)
+        end
+    end
 
     for cand in input:iter() do
         -- echo_translator 产生的 raw 候选仅在没有任何正常候选时兜底输出（避免 kwgg 混进候选栏）
         if cand.type == "raw" then
             deferred_raw[#deferred_raw + 1] = cand
+            goto continue
+        end
+
+        -- 静态词库屏蔽表（~/MyDicts/dicts/drop.txt）
+        if should_drop(raw_input, cand.text) then
             goto continue
         end
 
@@ -116,7 +151,6 @@ function M.func(input, env)
 
         -- 首字母大写临时英文模式：自动保持首字母大写（前两位大写则全大写）
         if is_en_cap and from_english then
-            yielded_real = true
             local text = cand.text
             if is_en_all_upper then
                 text = text:upper()
@@ -124,25 +158,24 @@ function M.func(input, env)
                 text = text:gsub("^%a", string.upper)
             end
             if text ~= cand.text then
-                yield(ShadowCandidate(cand, cand.type, text, cand.comment))
+                emit(ShadowCandidate(cand, cand.type, text, cand.comment))
             else
-                yield(cand)
+                emit(cand)
             end
             goto continue
         end
 
         -- + 前缀英文查词模式：为精确匹配的英文单词附加中文释义
         if is_en_plus then
-            yielded_real = true
             if from_english then
                 local dict = get_en_cn_dict()
                 local gloss = dict[cand.text:lower()]
                 if gloss and gloss ~= "" then
-                    yield(ShadowCandidate(cand, cand.type, cand.text, "〔" .. gloss .. "〕"))
+                    emit(ShadowCandidate(cand, cand.type, cand.text, "〔" .. gloss .. "〕"))
                     goto continue
                 end
             end
-            yield(cand)
+            emit(cand)
             goto continue
         end
 
@@ -151,24 +184,22 @@ function M.func(input, env)
             if from_pinyin or from_english then
                 goto continue
             end
-            yielded_real = true
             if from_wubi and cand.comment ~= "" then
-                yield(ShadowCandidate(cand, cand.type, cand.text, ""))
+                emit(ShadowCandidate(cand, cand.type, cand.text, ""))
             else
-                yield(cand)
+                emit(cand)
             end
             goto continue
         end
 
         -- 第 3 码起：
         if from_pinyin then
-            yielded_real = true
             -- 拼出的多字长句不显示五笔码，直接清空注释
             if cand.type == "sentence" then
                 if cand.comment ~= "" then
-                    yield(ShadowCandidate(cand, cand.type, cand.text, ""))
+                    emit(ShadowCandidate(cand, cand.type, cand.text, ""))
                 else
-                    yield(cand)
+                    emit(cand)
                 end
                 goto continue
             end
@@ -186,30 +217,32 @@ function M.func(input, env)
 
             local new_comment = code or ""
             if cand.comment ~= new_comment then
-                yield(ShadowCandidate(cand, cand.type, cand.text, new_comment))
+                emit(ShadowCandidate(cand, cand.type, cand.text, new_comment))
             else
-                yield(cand)
+                emit(cand)
             end
             goto continue
         end
 
         if from_wubi and is_alpha and input_len >= 3 then
-            yielded_real = true
             -- 若五笔候选本身是 3 码单字且有第 4 码末笔识别码，提示 ~末笔 方便学习
             if cand.comment == "" and input_len == 3 and utf8.len(cand.text) == 1 then
                 local full = char_tables.wubi_full and char_tables.wubi_full[cand.text]
                 if full and #full == 4 and full:sub(1, 3) == raw_input then
-                    yield(ShadowCandidate(cand, cand.type, cand.text, "~" .. full:sub(4, 4)))
+                    emit(ShadowCandidate(cand, cand.type, cand.text, "~" .. full:sub(4, 4)))
                     goto continue
                 end
             end
-            yield(cand)
+            emit(cand)
             goto continue
         end
 
-        yielded_real = true
-        yield(cand)
+        emit(cand)
         ::continue::
+    end
+
+    for i = 1, #deferred_demote do
+        yield(deferred_demote[i])
     end
 
     if not yielded_real then
