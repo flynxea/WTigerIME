@@ -1,0 +1,21 @@
+{
+  "jidian": {
+    "repository": "https://github.com/KyleBing/rime-wubi86-jidian",
+    "commit": "4d08110b8080f6577dad733ada7e5ae5c5e878fd",
+    "url": "https://github.com/KyleBing/rime-wubi86-jidian/archive/4d08110b8080f6577dad733ada7e5ae5c5e878fd.zip",
+    "sha256": "9a0d028fdd461ab2f96ae3c40af90c15f9caea581c2745deb045d6134fd31743"
+  },
+  "wanxiang": {
+    "repository": "https://github.com/amzxyz/rime-wanxiang",
+    "tag": "v18.2.1",
+    "url": "https://github.com/amzxyz/rime-wanxiang/releases/download/v18.2.1/rime-wanxiang-base.zip",
+    "sha256": "e74bd5fcc3636d6c50d0bb1198da9346d4de862407519bd20ea5cc335cc2d26b"
+  },
+  "model": {
+    "repository": "https://github.com/amzxyz/rime-wanxiang-data",
+    "tag": "LTS",
+    "filename": "wanxiang-lts-zh-hans.gram",
+    "url": "https://github.com/amzxyz/rime-wanxiang-data/releases/download/LTS/wanxiang-lts-zh-hans.gram",
+    "sha256": "09f39924b91a5b5b51dd14da7b0c5af8cc912964020f06200885fd22ee125cd5"
+  }
+}

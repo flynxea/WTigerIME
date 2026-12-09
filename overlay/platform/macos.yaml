@@ -1,0 +1,10 @@
+# macOS（鼠须管）平台专属中英切换配置
+# 关闭 Rime 内置修饰键切中英，交由系统/第三方工具处理，避免 macOS 下 Ctrl+a 等组合键误触发
+ascii_composer:
+  good_old_caps_lock: true
+  switch_key:
+    Caps_Lock: noop
+    Shift_L: noop
+    Shift_R: noop
+    Control_L: noop
+    Control_R: noop

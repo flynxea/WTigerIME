@@ -1,0 +1,224 @@
+# Rime schema
+# encoding: utf-8
+
+schema:
+  schema_id: wtiger_wubi_pinyin
+  name: "五笔·万象混输"
+  version: "1.0.0"
+  language: zh
+  author:
+    - WTigerIME
+  description: |
+    极点86五笔（主力）+ 万象Base拼音（混输）
+    前2码纯五笔简码，第3码起混入万象拼音并显示五笔码提示，智能四码唯一上屏，统一双向自动造词
+  dependencies:
+    - wanxiang
+    - wanxiang_english
+
+switches:
+  - name: ascii_mode
+    reset: 0
+    states: [ 中文, 英文 ]
+  - name: emoji
+    reset: 1
+    states: [ 表情关, 表情开 ]
+  - name: full_shape
+    states: [ 半角, 全角 ]
+  - name: extended_charset
+    states: [ 常用, 扩展 ]
+  - name: ascii_punct
+    states: [ 。，, ．， ]
+
+engine:
+  processors:
+    - ascii_composer
+    - recognizer
+    - key_binder
+    - lua_processor@*wtiger.auto_select
+    - speller
+    - punctuator
+    - selector
+    - navigator
+    - express_editor
+  segmentors:
+    - ascii_segmentor
+    - matcher
+    - abc_segmentor
+    - affix_segmentor@en_plus
+    - punct_segmentor
+    - fallback_segmentor
+  translators:
+    - punct_translator
+    - table_translator
+    - table_translator@private_wubi
+    - table_translator@private_shortcuts
+    - script_translator@py
+    - table_translator@private_pinyin
+    - table_translator@en_exact
+    - table_translator@en_cap
+    - table_translator@en_plus
+    - lua_translator@*wanxiang.number_conversion
+    - lua_translator@*wanxiang.super_calculator
+    - lua_translator@*wanxiang.super_symbols
+    - lua_translator@*wanxiang.shijian
+    - echo_translator
+  filters:
+    - lua_filter@*wtiger.mix_filter
+    - lua_filter@*wtiger.unified_learn
+    - simplifier@emoji
+    - uniquifier
+
+speller:
+  alphabet: zyxwvutsrqponmlkjihgfedcba
+  delimiter: " '"
+
+grammar:
+  __include: wanxiang.schema:/grammar
+
+# 主翻译器：极点86五笔（关闭五笔整句，保留2~5字自动造词，保护一二级简码）
+translator:
+  dictionary: wubi86_jidian
+  prism: wtiger_wubi_pinyin
+  user_dict: wubi86_jidian
+  db_class: userdb
+  initial_quality: 10000
+  enable_charset_filter: true
+  enable_completion: true
+  enable_sentence: false
+  enable_user_dict: true
+  enable_encoder: true
+  encode_commit_history: true
+  max_phrase_length: 5
+  disable_user_dict_for_patterns:
+    - "^z.*$"
+    - "^[a-z]{1,2}$"
+
+# 私有五笔词库（由 ~/MyDicts/dicts/words.txt 自动编码生成，公开库默认为空占位）
+private_wubi:
+  dictionary: ""
+  user_dict: wtiger_private_wubi
+  db_class: stabledb
+  initial_quality: 10001
+  enable_completion: false
+  enable_sentence: false
+  enable_user_dict: true
+
+# 私有快捷短语（对应 ~/MyDicts/dicts/shortcuts.txt，公开库默认为空占位）
+private_shortcuts:
+  dictionary: ""
+  user_dict: wtiger_private_shortcuts
+  db_class: stabledb
+  initial_quality: 10002
+  enable_completion: false
+  enable_sentence: false
+  enable_user_dict: true
+
+# 混输副翻译器：万象Base拼音（共享 wanxiang.userdb 与语法模型，第3码起由 Lua 放行）
+py:
+  dictionary: wanxiang
+  prism: wanxiang
+  user_dict: wanxiang
+  db_class: userdb
+  initial_quality: 1
+  enable_completion: false
+  enable_sentence: true
+  enable_user_dict: true
+  spelling_hints: 0
+  always_show_comments: false
+  comment_format:
+    - xform/.*//
+
+# 私有拼音词库（由 ~/MyDicts/dicts/words.txt 自动编码生成，公开库默认为空占位）
+private_pinyin:
+  dictionary: ""
+  user_dict: wtiger_private_pinyin
+  db_class: stabledb
+  initial_quality: 2
+  enable_completion: false
+  enable_sentence: false
+  enable_user_dict: true
+
+# 英文模式 1a：小写直打完整英文词（仅第3码起放行，不开补全，零干扰五笔/拼音）
+en_exact:
+  dictionary: wanxiang_english
+  prism: wanxiang_english
+  tag: abc
+  initial_quality: 0.5
+  enable_completion: false
+  enable_sentence: false
+  enable_user_dict: false
+  comment_format:
+    - xform/.*//
+
+# 英文模式 1b：首字母大写触发英文词库渐进补全（未收录词由 echo_translator 原样直出）
+en_cap:
+  dictionary: wanxiang_english
+  prism: wanxiang_english
+  tag: en_cap
+  initial_quality: 10
+  enable_completion: true
+  enable_sentence: false
+  enable_user_dict: false
+  comment_format:
+    - xform/.*//
+
+# 英文模式 2：+ 前缀触发英文补全 + 精确整词英译中释义（由 wtiger.mix_filter 挂载）
+en_plus:
+  dictionary: wanxiang_english
+  prism: wanxiang_english
+  tag: en_plus
+  prefix: "+"
+  tips: "〔英译中〕"
+  initial_quality: 10
+  enable_completion: true
+  enable_sentence: false
+  enable_user_dict: false
+  comment_format:
+    - xform/.*//
+
+emoji:
+  option_name: emoji
+  opencc_config: wanxiang_emoji.json
+  tips: none
+  inherit_comment: false
+
+super_symbols:
+  prefix_sym: "`sym"
+  prefix_emoji: "`emoji"
+  max_candidates: 30
+  data_sym: "lua/data/codex_sym.txt"
+  data_emoji: "lua/data/codex_emoji.txt"
+
+punctuator:
+  import_preset: default
+  digit_separators: ",.:"
+  symbols:
+    __include: wtiger_symbols:/symbols
+    "`cy": ["±", "%", "‰", "Ω", "↩", "↪"]
+    "`help":
+      - "`cy 常用符号 ± % ‰ Ω ↩ ↪"
+      - "`fh 符号 `jt 箭头 `sx 数学 `tq 天气 `szq 圆数字"
+      - "`sym?关键词 模糊搜索符号（如 `sym?arrow）"
+      - "`emoji?关键词 模糊搜索表情（如 `emoji?cat）"
+      - "`rq 日期 `sj 时间 `xq 星期 `dt 完整时间"
+      - "R1234 金额大写 | V1+2*3 超级计算器 | +algo 英译中"
+
+key_binder:
+  import_preset: default
+  shijian_keys: ["`"]
+
+recognizer:
+  import_preset: default
+  patterns:
+    number: "^R(-|-?[0-9]+[.:]?[0-9]*)$"
+    calculator: "^V[0-9(+-].*$"
+    super_sym: "^`sym[.?/][A-Za-z.]+$"
+    super_emoji: "^`emoji[.?/][A-Za-z.]+$"
+    super_sym_pre: "^`sym[.?/]?$"
+    super_emoji_pre: "^`emoji[.?/]?$"
+    punct: "^`(?!`)(?!sym(?:[.?/]|$))(?!emoji(?:[.?/]|$))[0-9A-Za-z]+$"
+    email: "^[-_.0-9A-Za-z]+@.*$"
+    url: "^(www[.]|https?:|ftp[.:]|mailto:|file:|localhost).*$|^[a-z]+[.].+$"
+    uppercase: ""
+    en_plus: "^\\+[A-Za-z._'-]*$"
+    en_cap: "^[A-Z][A-Za-z._'-]*$"

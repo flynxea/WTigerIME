@@ -1,0 +1,46 @@
+name: Build & Release WTigerIME
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout WTigerIME
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Assemble macOS, Windows & CyIME Release ZIPs
+        run: |
+          python3 scripts/assemble.py \
+            --skip-model \
+            --platform macos \
+            --pack-desktop dist/WTigerIME-macos.zip \
+            --pack-cyime dist/WTigerIME-cyime.zip
+          python3 scripts/assemble.py \
+            --skip-model \
+            --platform windows \
+            --pack-desktop dist/WTigerIME-windows.zip
+
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: wtigerime-packages
+          path: dist/*.zip
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.zip
+          generate_release_notes: true

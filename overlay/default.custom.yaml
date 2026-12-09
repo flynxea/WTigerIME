@@ -1,0 +1,137 @@
+# WTigerIME 全局补丁（适用于 macOS 鼠须管 & Windows 小狼毫）
+patch:
+  schema_list:
+    - schema: wtiger_wubi_pinyin   # 主力：极点86五笔 + 万象Base拼音混输
+    - schema: wanxiang             # 备用：纯万象Base拼音（支持声调/笔画辅筛）
+
+  "menu/page_size": 6
+
+  "switcher/hotkeys":
+    - "F4"
+    - "Control+grave"
+  "switcher/abbreviate_options": true
+  "switcher/caption": "【 WTigerIME 】"
+  "switcher/option_list_separator": "｜"
+
+  # 平台差异化的中英切换配置（由 assemble.py 按当前平台装配 overlay/platform/{macos,windows}.yaml）
+  ascii_composer:
+    __include: wtiger_platform:/ascii_composer
+
+  key_binder:
+    bindings:
+      # 分号选第 2 候选
+      - { when: has_menu, accept: semicolon, send: 2 }
+
+      # 上下翻页 [ ] 与 - =
+      - { when: has_menu, accept: bracketleft, send: Page_Up }
+      - { when: has_menu, accept: bracketright, send: Page_Down }
+      - { when: has_menu, accept: minus, send: Page_Up }
+      - { when: has_menu, accept: equal, send: Page_Down }
+
+      # Emacs 光标与编辑快捷键
+      - { when: composing, accept: Control+p, send: Up }
+      - { when: composing, accept: Control+n, send: Down }
+      - { when: composing, accept: Control+b, send: Left }
+      - { when: composing, accept: Control+f, send: Right }
+      - { when: composing, accept: Control+a, send: Home }
+      - { when: composing, accept: Control+e, send: End }
+      - { when: composing, accept: Control+d, send: Delete }
+      - { when: composing, accept: Control+k, send: Shift+Delete }
+      - { when: composing, accept: Control+h, send: BackSpace }
+      - { when: composing, accept: Control+g, send: Escape }
+      - { when: composing, accept: Control+bracketleft, send: Escape }
+      - { when: composing, accept: Alt+v, send: Page_Up }
+      - { when: composing, accept: Control+v, send: Page_Down }
+
+      # 小键盘映射（用于 R1234.56 金额大写等）
+      - { when: composing, accept: KP_0, send: 0 }
+      - { when: composing, accept: KP_1, send: 1 }
+      - { when: composing, accept: KP_2, send: 2 }
+      - { when: composing, accept: KP_3, send: 3 }
+      - { when: composing, accept: KP_4, send: 4 }
+      - { when: composing, accept: KP_5, send: 5 }
+      - { when: composing, accept: KP_6, send: 6 }
+      - { when: composing, accept: KP_7, send: 7 }
+      - { when: composing, accept: KP_8, send: 8 }
+      - { when: composing, accept: KP_9, send: 9 }
+      - { when: composing, accept: KP_Decimal, send: period }
+      - { when: composing, accept: KP_Multiply, send: asterisk }
+      - { when: composing, accept: KP_Add, send: plus }
+      - { when: composing, accept: KP_Subtract, send: minus }
+      - { when: composing, accept: KP_Divide, send: slash }
+      - { when: composing, accept: KP_Enter, send: Return }
+
+  punctuator:
+    full_shape:
+      " ": { commit: "　" }
+      "!": { commit: "！" }
+      "\"": { pair: ["“", "”"] }
+      "#": ["＃", "⌘"]
+      "$": "￥"
+      "%": "％"
+      "&": "＆"
+      "'": { pair: ["‘", "’"] }
+      "(": "（"
+      ")": "）"
+      "*": ["＊", "・", "×"]
+      "+": "＋"
+      ",": { commit: "，" }
+      "-": "－"
+      ".": { commit: "。" }
+      "/": ["／", "÷"]
+      ":": { commit: "：" }
+      ";": { commit: "；" }
+      "<": ["《", "〈", "«", "‹"]
+      "=": "＝"
+      ">": ["》", "〉", "»", "›"]
+      "?": { commit: "？" }
+      "@": "＠"
+      "[": ["「", "【", "〔", "［"]
+      "\\": ["、", "＼"]
+      "]": ["」", "】", "〕", "］"]
+      "^": { commit: "……" }
+      "_": "——"
+      "`": "｀"
+      "{": ["『", "〖", "｛"]
+      "|": ["·", "｜", "§", "¦"]
+      "}": ["』", "〗", "｝"]
+      "~": "～"
+    half_shape:
+      "!": { commit: "！" }
+      "\"": { pair: ["“", "”"] }
+      "#": "#"
+      "$": "￥"
+      "%": ["%", "％", "°", "℃"]
+      "&": "&"
+      "'": { pair: ["‘", "’"] }
+      "(": "（"
+      ")": "）"
+      "*": "*"
+      "+": "+"
+      ",": { commit: "，" }
+      "-": { commit: "-" }
+      ".": { commit: "。" }
+      "/": "/"
+      ":": { commit: "：" }
+      ";": { commit: "；" }
+      "<": { commit: "《" }
+      "=": { commit: "=" }
+      ">": { commit: "》" }
+      "?": { commit: "？" }
+      "@": "@"
+      "[": { commit: "【" }
+      "\\": { commit: "、" }
+      "]": { commit: "】" }
+      "^": { commit: "……" }
+      "_": "——"
+      "`": ["`", "·"]
+      "{": "「"
+      "|": "|"
+      "}": "」"
+      "~": "~"
+
+  recognizer:
+    patterns:
+      email: "^[-_.0-9A-Za-z]+@.*$"
+      uppercase: "[A-Z][-_+.'0-9A-Za-z]*$"
+      url: "^(www[.]|https?:|ftp[.:]|mailto:|file:|localhost).*$|^[a-z]+[.].+$"

@@ -1,0 +1,5 @@
+# Rime table
+# coding: utf-8
+#@/db_name	wtiger_private_shortcuts
+#@/db_type	tabledb
+# 公开仓库空占位模板；部署时传入 --private-repo ~/MyDicts 会由 shortcuts.txt 软链/覆盖

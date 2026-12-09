@@ -1,0 +1,10 @@
+# Windows（小狼毫）平台专属中英切换配置
+# 单按左 Ctrl 将已输入编码上屏并切换中英文，屏蔽 Shift 防止大小写误切
+ascii_composer:
+  good_old_caps_lock: true
+  switch_key:
+    Caps_Lock: noop
+    Shift_L: noop
+    Shift_R: noop
+    Control_L: commit_code
+    Control_R: noop

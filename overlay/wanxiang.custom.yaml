@@ -1,0 +1,24 @@
+# WTigerIME 纯万象 Base 补丁（保留完整声调/笔画辅筛，同时挂载私有词库与统一翻页习惯）
+patch:
+  schema/language: zh
+  engine/translators/+:
+    - table_translator@private_pinyin
+    - table_translator@private_shortcuts
+  private_pinyin:
+    dictionary: ""
+    user_dict: wtiger_private_pinyin
+    db_class: stabledb
+    enable_sentence: false
+    enable_completion: false
+    initial_quality: 5
+  private_shortcuts:
+    dictionary: ""
+    user_dict: wtiger_private_shortcuts
+    db_class: stabledb
+    enable_sentence: false
+    enable_completion: false
+    initial_quality: 10
+  key_binder/bindings/+:
+    - { when: has_menu, accept: semicolon, send: 2 }
+    - { when: has_menu, accept: bracketleft, send: Page_Up }
+    - { when: has_menu, accept: bracketright, send: Page_Down }
